@@ -119,3 +119,54 @@ def acknowledge(job_id: int, receipt: Receipt):
             raise HTTPException(409, "租约已失效，重新领取后确认")
         conn.execute("UPDATE deliveries SET done=1 WHERE id=?", (job_id,))
         return dict(id=job_id, state="已完成")
+
+
+# --------------------------------------------------------------------------- #
+# 租约时点协议迁移（新旧协议兼容层）
+#
+# 新能力的规范实现位于 app.lease_time（纯时间核验）与 app.lease_protocol
+# （交接状态机、异步补报、凭据续办、下一派发闸门与路由）。这里重导出常用
+# 入口，使既有派发模块的调用方/测试可以继续从本模块导入。旧表 deliveries 与
+# 上述 enqueue/claim/ack/jobs 行为保持不变，旧接收端仍读到原始时间文本。
+# --------------------------------------------------------------------------- #
+from app.lease_time import (  # noqa: E402,F401
+    INSTANT_OFFSET_PROTOCOL,
+    LEGACY_TEXT_PROTOCOL,
+    TimePoint,
+    canonical_instant,
+    evaluate_expiry,
+    expiry_verdict,
+    is_expired as lease_time_is_expired,
+    parse_time_point,
+    same_instant,
+    to_epoch,
+    verify_expiry,
+)
+from app.lease_protocol import (  # noqa: E402,F401
+    CREDENTIAL_PROTOCOL,
+    LeaseProtocolService,
+    LeaseProtocolService as LeaseTimeProtocolService,
+    AdoptRequest as LeaseTimeAdoptRequest,
+    ClaimHandoffRequest as ClaimLeaseHandoffRequest,
+    ContinuationRequest as LeaseContinuationRequest,
+    SupplementRequest as TimeSupplementRequest,
+    adopt_lease,
+    accept_supplement,
+    claim_handoff,
+    confirm_handoff,
+    get_dispatch_receipt,
+    get_handoff,
+    get_legacy_times,
+    list_dispatch_receipts,
+    protocol_info,
+    release_due_handoffs,
+    release_handoff,
+    register_dispatch,
+    request_next_dispatch,
+    set_protocol_mode,
+    submit_continuation,
+    submit_supplement,
+    verify_supplement,
+    lease_protocol_service,
+    router as lease_protocol_router,
+)

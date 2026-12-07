@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.dispatch_feature import router as feature_router
+from app.lease_protocol import router as lease_protocol_router
 from app.intake import router as intake_router
 from app.config import settings
 from app.routers import ROUTERS
@@ -39,6 +40,9 @@ def overview() -> dict[str, object]:
 # 资源路由含 /api/{module}，必须放在 health / overview 之后注册，
 # 否则固定路径会被动态路径抢先匹配。
 app.include_router(feature_router)
+# 租约时点协议迁移（新旧协议兼容、异步补报、交接恢复、凭据续办与下一派发闸门）。
+# 路径多为 /api/lease-times/... 与别名，先于通用 /api/{module} 动态路由注册。
+app.include_router(lease_protocol_router)
 app.include_router(intake_router)
 for module in ROUTERS:
     app.include_router(module.router)
